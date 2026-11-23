@@ -19,8 +19,10 @@ const login = catchAsync( (req:Request, res:Response)=>{
 
 // const register = catchAsync()
 const registerUser = catchAsync( async (req:Request, res:Response)=>{
+
+    const avatarBuffer = req.file?.buffer;
     
-    const result = await authSevice.registerUser(req.body)
+    const result = await authSevice.registerUser(req.body, avatarBuffer)
     ApiResponse.success(res, result, "Register successful")
 }
 )

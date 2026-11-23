@@ -27,6 +27,7 @@ Welcome to the **Backend Developer Starter Project**! This project serves as a f
 ## 🎯 Overview
 
 The purpose of this template is to give interns a production-ready mental model of how backend applications are organized:
+
 - **Separation of Concerns**: Business logic is decoupled from HTTP transport.
 - **Modular Design**: Features are encapsulated in self-contained module directories.
 - **Strict Data Validation**: Request payloads are validated at the route boundary with **Zod**.
@@ -38,21 +39,21 @@ The purpose of this template is to give interns a production-ready mental model 
 
 ## 🛠 Tech Stack
 
-| Technology | Purpose |
-| :--- | :--- |
-| **Node.js** | Modern JavaScript runtime environment |
-| **Express 5** | Minimal and fast web application framework |
-| **TypeScript** | Type-safe JavaScript superset with strict type checking (`nodenext`) |
-| **pnpm** | Fast, disk space efficient package manager |
-| **Prisma 7** | Next-generation TypeScript ORM with multi-file schema support |
-| **PostgreSQL** & **pg** | Relational database & node-postgres client pool |
-| **@prisma/adapter-pg** | Prisma driver adapter for PostgreSQL connection pooling |
-| **Zod** | Schema definition and data validation library |
-| **bcrypt** | Password hashing for secure credential storage |
-| **tsx** | High-performance TypeScript execution engine & hot-reloading dev runner |
-| **dotenv** | Environment variable management |
-| **cors** | Cross-Origin Resource Sharing middleware |
-| **cookie-parser** | HTTP cookie parsing middleware |
+| Technology              | Purpose                                                                 |
+| :---------------------- | :---------------------------------------------------------------------- |
+| **Node.js**             | Modern JavaScript runtime environment                                   |
+| **Express 5**           | Minimal and fast web application framework                              |
+| **TypeScript**          | Type-safe JavaScript superset with strict type checking (`nodenext`)    |
+| **pnpm**                | Fast, disk space efficient package manager                              |
+| **Prisma 7**            | Next-generation TypeScript ORM with multi-file schema support           |
+| **PostgreSQL** & **pg** | Relational database & node-postgres client pool                         |
+| **@prisma/adapter-pg**  | Prisma driver adapter for PostgreSQL connection pooling                 |
+| **Zod**                 | Schema definition and data validation library                           |
+| **bcrypt**              | Password hashing for secure credential storage                          |
+| **tsx**                 | High-performance TypeScript execution engine & hot-reloading dev runner |
+| **dotenv**              | Environment variable management                                         |
+| **cors**                | Cross-Origin Resource Sharing middleware                                |
+| **cookie-parser**       | HTTP cookie parsing middleware                                          |
 
 ---
 
@@ -86,7 +87,7 @@ project-setup/
     ├── routes/
     │   └── routes.ts             # Main application router aggregator
     ├── utils/
-    │   ├── ApiError.ts           # Custom operational error class
+    │   ├── AppError.ts           # Custom operational error class
     │   ├── apiResonse.ts         # Standardized API response helper
     │   └── catchAsync.ts         # Async error wrapper for Express handlers
     └── modules/
@@ -103,6 +104,7 @@ project-setup/
 ## ⚙️ Prerequisites
 
 Ensure you have the following installed on your machine:
+
 - **Node.js** (v20.x or higher recommended)
 - **pnpm** (v12.x or latest)
 - **PostgreSQL** database running locally or remotely
@@ -117,23 +119,28 @@ pnpm -v
 ## 🚀 Project Initialization & Setup
 
 ### 1. Clone the Repository
+
 ```bash
 git clone https://github.com/ShahriarRefat0/rise_inter_class.git
 cd rise_inter_class
 ```
 
 ### 2. Install Dependencies
+
 ```bash
 pnpm install
 ```
 
 ### 3. Setup Environment Variables
+
 Create your local `.env` configuration file:
+
 ```bash
 cp .env.example .env
 ```
 
 Ensure `.env` contains:
+
 ```env
 PORT=5000
 NODE_ENVIRONMENT=development
@@ -147,6 +154,7 @@ DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/DATABASE_NAME?schema=publ
 Prisma 7 introduces high-performance driver adapters and native multi-file schema management.
 
 ### Step 1: Install Prisma & PostgreSQL Dependencies
+
 Run the required installation commands:
 
 ```bash
@@ -166,6 +174,7 @@ pnpm prisma init --datasource-provider postgresql --output ../generated/prisma
 ---
 
 ### Step 2: Configure Prisma 7 Config (`prisma7.config.ts`)
+
 Create `prisma7.config.ts` in your root directory to enable directory-based multi-file schemas and custom migration paths:
 
 ```typescript
@@ -188,6 +197,7 @@ export default defineConfig({
 ### Step 3: Define Multi-file Schemas in `prisma/`
 
 1. **`prisma/schema.prisma`** (Generator & Datasource):
+
 ```prisma
 generator client {
   provider = "prisma-client"
@@ -200,6 +210,7 @@ datasource db {
 ```
 
 2. **`prisma/enum.prisma`** (Enums):
+
 ```prisma
 enum Role {
   ADMIN
@@ -215,10 +226,11 @@ enum orderStatus {
 ```
 
 3. **`prisma/user.prisma`** (User Model):
+
 ```prisma
 model User {
   id        String   @id @default(uuid())
-  name      String 
+  name      String
   email     String   @unique
   password  String
   avatar    String?
@@ -282,11 +294,13 @@ if (env.node_environment !== "production") {
 Zod ensures incoming requests match exact types and constraints before hitting controller and service logic.
 
 ### 1. Install Zod
+
 ```bash
 pnpm add zod
 ```
 
 ### 2. Create Reusable Validation Middleware (`src/middleware/validateRequest.ts`)
+
 This middleware automatically handles both direct schemas and schemas wrapped with `body: z.object(...)`, formats field error messages clearly, and passes sanitized data to `req.body`:
 
 ```typescript
@@ -328,9 +342,10 @@ const validateRequest = (schema: z.ZodType) => {
         });
       }
 
-      req.body = isWrapped && (result.data as any).body !== undefined 
-        ? (result.data as any).body 
-        : result.data;
+      req.body =
+        isWrapped && (result.data as any).body !== undefined
+          ? (result.data as any).body
+          : result.data;
 
       next();
     } catch (error) {
@@ -343,6 +358,7 @@ export default validateRequest;
 ```
 
 ### 3. Define Validation Schema (`src/modules/auth/auth.validate.ts`)
+
 ```typescript
 import { z } from "zod";
 
@@ -351,8 +367,7 @@ const createUserValidationSchema = z.object({
     name: z
       .string({ error: "Name is required" })
       .min(2, "Name must be at least 2 characters"),
-    email: z
-      .email({ error: "Invalid email format" }),
+    email: z.email({ error: "Invalid email format" }),
     password: z
       .string({ error: "Password is required" })
       .min(6, "Password must be at least 6 characters"),
@@ -371,6 +386,7 @@ export const UserValidation = {
 The registration pipeline demonstrates full end-to-end flow: **Zod Validation -> Controller -> Service -> Hashing -> Database Insert**.
 
 ### 1. Route Layer (`src/modules/auth/auth.route.ts`)
+
 ```typescript
 import { Router } from "express";
 import { authController } from "./auth.controller.js";
@@ -383,13 +399,14 @@ route.post("/login", authController.login);
 route.post(
   "/register",
   validateRequest(UserValidation.createUserValidationSchema),
-  authController.registerUser
+  authController.registerUser,
 );
 
 export const authRouther = route;
 ```
 
 ### 2. Controller Layer (`src/modules/auth/auth.controller.ts`)
+
 ```typescript
 import { Request, Response } from "express";
 import { authSevice } from "./auth.service.js";
@@ -408,11 +425,12 @@ export const authController = {
 ```
 
 ### 3. Service Layer (`src/modules/auth/auth.service.ts`)
+
 ```typescript
 import bcrypt from "bcrypt";
 import { StatusCodes } from "http-status-codes";
 import { prisma } from "../../config/prisma.config.js";
-import { ApiError } from "../../utils/ApiError.js";
+import { AppError } from "../../utils/AppError.js";
 import { RegisterUser } from "./auth.types.js";
 
 const registerUser = async (payload: RegisterUser) => {
@@ -422,7 +440,7 @@ const registerUser = async (payload: RegisterUser) => {
   });
 
   if (isExistUser) {
-    throw new ApiError(StatusCodes.CONFLICT, "User already exist");
+    throw new AppError(StatusCodes.CONFLICT, "User already exist");
   }
 
   // 2. Hash password
@@ -454,6 +472,7 @@ export const authSevice = {
 ## 📡 API Endpoints Reference & Postman Guide
 
 ### Base URL
+
 ```
 http://localhost:5000/api/v1
 ```
@@ -461,11 +480,13 @@ http://localhost:5000/api/v1
 ---
 
 ### 1. User Registration
+
 - **Method:** `POST`
 - **URL:** `/api/v1/auth/register`
 - **Headers:** `Content-Type: application/json`
 
 #### Request Body:
+
 ```json
 {
   "name": "Refat",
@@ -475,6 +496,7 @@ http://localhost:5000/api/v1
 ```
 
 #### ✅ Success Response (`200 OK`):
+
 ```json
 {
   "success": true,
@@ -492,26 +514,23 @@ http://localhost:5000/api/v1
 ```
 
 #### ❌ Validation Error Response (`400 Bad Request`):
-*(Triggered when field values fail Zod constraints)*
+
+_(Triggered when field values fail Zod constraints)_
+
 ```json
 {
   "success": false,
   "message": "Validation error",
   "errors": {
-    "name": [
-      "Name must be at least 2 characters"
-    ],
-    "email": [
-      "Invalid email format"
-    ],
-    "password": [
-      "Password must be at least 6 characters"
-    ]
+    "name": ["Name must be at least 2 characters"],
+    "email": ["Invalid email format"],
+    "password": ["Password must be at least 6 characters"]
   }
 }
 ```
 
 #### ❌ Duplicate User Error Response (`409 Conflict`):
+
 ```json
 {
   "succes": false,
@@ -522,24 +541,29 @@ http://localhost:5000/api/v1
 ---
 
 ### 2. User Login
+
 - **Method:** `POST`
 - **URL:** `/api/v1/auth/login`
 - **Headers:** `Content-Type: application/json`
 - **Body:**
+
 ```json
 {
   "email": "refat@gmail.com",
   "password": "password123"
 }
 ```
+
 - **Response:** `200 OK`
 
 ---
 
 ### 3. Server Health Check
+
 - **Method:** `GET`
 - **URL:** `/`
 - **Response:** `200 OK`
+
 ```json
 {
   "success": true,
@@ -551,12 +575,12 @@ http://localhost:5000/api/v1
 
 ## 📜 Available Scripts
 
-| Script | Command | Description |
-| :--- | :--- | :--- |
-| **`pnpm run dev`** | `tsx --watch src/server.ts` | Runs the server in development mode with live reload |
-| **`pnpm prisma migrate dev`** | `prisma migrate dev` | Applies database migrations in development |
-| **`pnpm prisma generate`** | `prisma generate` | Generates TypeScript Prisma Client code |
-| **`pnpm prisma studio`** | `prisma studio` | Opens the visual database management GUI |
+| Script                        | Command                     | Description                                          |
+| :---------------------------- | :-------------------------- | :--------------------------------------------------- |
+| **`pnpm run dev`**            | `tsx --watch src/server.ts` | Runs the server in development mode with live reload |
+| **`pnpm prisma migrate dev`** | `prisma migrate dev`        | Applies database migrations in development           |
+| **`pnpm prisma generate`**    | `prisma generate`           | Generates TypeScript Prisma Client code              |
+| **`pnpm prisma studio`**      | `prisma studio`             | Opens the visual database management GUI             |
 
 ---
 
@@ -590,6 +614,7 @@ flowchart LR
 
 1. **ESM Import Syntax**:
    Because `tsconfig.json` uses `"module": "nodenext"`, all relative TypeScript imports must specify the `.js` extension:
+
    ```typescript
    // Correct:
    import { authRouther } from "./modules/auth/auth.route.js";
@@ -600,6 +625,7 @@ flowchart LR
 
 2. **Always Use `omit` for Sensitive Fields**:
    When creating or querying users with Prisma, omit sensitive credentials like passwords before returning data:
+
    ```typescript
    prisma.user.create({
      data: { ... },
