@@ -10,6 +10,9 @@ export const env = {
     port: process.env.PORT || 8000,
     node_environment: process.env.NODE_ENVIRONMENT as string,
     database_url: process.env.DATABASE_URL as string,
+//redis
+    redis_url: process.env.REDIS_URL as string,
+//stmp
     smtp_host: process.env.SMTP_HOST,
     smtp_port: process.env.SMTP_PORT,
     smtp_user: process.env.SMTP_USER,
@@ -24,4 +27,5 @@ export const env = {
     r2_endpoint: process.env.R2_ENDPOINT as string,
     r2_bucketName: process.env.R2_BUCKET_NAME as string,
     r2_publicUrl: process.env.R2_PUBLIC_URL as string,
+
 }

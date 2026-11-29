@@ -7,6 +7,8 @@ import { sendEmail } from "../../utils/email/sendEmail.js";
 import { welcomeEmailTemplate } from "../../utils/email/emailTemplates.js";
 import { uploadImage } from "../../utils/imgeUpload.js";
 import { AppError } from "../../utils/ApiError.js";
+import { randomInt } from "node:crypto";
+import { redisClient } from "../../config/redis.config.js";
 const login = (payload: Ilogin) => {
   const { email, password } = payload;
   //logic
@@ -53,8 +55,8 @@ const registerUser = async (payload: RegisterUser, avatarBuffer?: Buffer) => {
       name: payload.name,
       email: payload.email,
       password: hashedPassword,
-      avatarKey,
-      avatarUrl,
+    avatar: avatarUrl ?? null,
+    imgKey: avatarKey ?? null,
     },
     omit: {
       password: true,
@@ -62,18 +64,30 @@ const registerUser = async (payload: RegisterUser, avatarBuffer?: Buffer) => {
   });
   console.log("User Register successfuly");
   //send welcome email
-  try {
+  // try {
+  //   await sendEmail({
+  //     to: newUser.email,
+  //     subject: "Welcome to Rise Together",
+  //     html: welcomeEmailTemplate(newUser.name),
+  //   });
+  //   console.log("email send successfuly....");
+  // } catch (error) {
+  //   console.log("email send error:", error);
+  // }
+
+  const otp = randomInt(100000, 999999).toString();
+    await redisClient.set(`otp:${newUser.email}`, otp, { EX: 300 });
+
+    // 6. Send OTP verification email
     await sendEmail({
       to: newUser.email,
-      subject: "Welcome to Rise Together",
-      html: welcomeEmailTemplate(newUser.name),
+      subject: "Verify Your Email Address",
+      html: `<p>Hi ${newUser.name},</p><p>Your verification OTP is: <strong>${otp}</strong>. It expires in 5 minutes.</p>`,
     });
-    console.log("email send successfuly....");
-  } catch (error) {
-    console.log("email send error:", error);
-  }
 
-  return newUser;
+    return newUser;
+
+  // return newUser;
 };
 
 export const authSevice = {
