@@ -1,0 +1,35 @@
+name: Code Quality Chek
+
+on:
+    push:
+        branches: 
+            - main
+
+
+jobs:
+    quality-check:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout Code
+              uses: action/checkout@4 
+
+            - name: Setup pnpm
+              uses: pnpm/action-setup@4
+              with:
+                version: 11
+            
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                 node-version: "24"
+                 cache: pnpm
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+
+            - name: Generate Prisma Client
+              run: pnpm exec prisma generate
+              
+            - name: Build project
+              run: pnpm build
