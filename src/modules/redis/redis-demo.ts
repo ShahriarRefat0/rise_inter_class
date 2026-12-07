@@ -239,7 +239,7 @@ router.delete("/students/left", async (_req: Request, res: Response) => {
   }
 
   // res.status(200).json(
-  //   // new ApiResponse(200, { removed }, `Removed '${removed}' from start.`)
+  //   new ApiResponse(200, { removed }, `Removed '${removed}' from start.`)
   // );
 });
 
