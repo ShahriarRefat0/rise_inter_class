@@ -12,10 +12,10 @@ jobs:
 
         steps:
             - name: Checkout Code
-              uses: action/checkout@4 
+              uses: action/checkout@v4 
 
             - name: Setup pnpm
-              uses: pnpm/action-setup@4
+              uses: pnpm/action-setup@v4
               with:
                 version: 11
             
@@ -30,6 +30,6 @@ jobs:
 
             - name: Generate Prisma Client
               run: pnpm exec prisma generate
-              
+
             - name: Build project
               run: pnpm build
