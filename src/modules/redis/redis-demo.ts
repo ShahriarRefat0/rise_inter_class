@@ -214,7 +214,7 @@ router.post("/students/right", async (req: Request, res: Response) => {
 
 res.json({
     success:true,
-    message: user
+    message: "user"
 })
 });
 
@@ -224,7 +224,7 @@ router.get("/students", async (_req: Request, res: Response) => {
 
 res.json({
     success:true,
-    message: user
+    message: "user"
 })
 });
 
@@ -238,9 +238,9 @@ router.delete("/students/left", async (_req: Request, res: Response) => {
     throw new AppError(404, "List is empty");
   }
 
-  res.status(200).json(
-    new ApiResponse(200, { removed }, `Removed '${removed}' from start.`)
-  );
+  // res.status(200).json(
+  //   // new ApiResponse(200, { removed }, `Removed '${removed}' from start.`)
+  // );
 });
 
 // 2. RPOP — Remove from the END (right)
@@ -251,9 +251,9 @@ router.delete("/students/right", async (_req: Request, res: Response) => {
     throw new AppError(404, "List is empty");
   }
 
-  res.status(200).json(
-    new ApiResponse(200, { removed }, `Removed '${removed}' from end.`)
-  );
+  // res.status(200).json(
+  //   new ApiResponse(200, { removed }, `Removed '${removed}' from end.`)
+  // );
 });
 
 // 3. LREM — Remove a SPECIFIC value from the list
@@ -268,9 +268,9 @@ router.delete("/students/remove", async (req: Request, res: Response) => {
     throw new AppError(404, "key not found or expired");
   }
 
-  res.status(200).json(
-    new ApiResponse(200, { name, removedCount }, `Removed '${name}' from list.`)
-  );
+  // res.status(200).json(
+  //   new ApiResponse(200, { name, removedCount }, `Removed '${name}' from list.`)
+  // );
 });
 
 export const redisDemo = router;
