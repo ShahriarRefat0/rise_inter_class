@@ -1,0 +1,26 @@
+description: User registered successfully
+
+content:
+  application/json:
+    schema:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+
+        message:
+          type: string
+          example: User registered successfully
+
+        data:
+          type: object
+          properties:
+            name:
+              type: string
+              example: MD. Refat
+
+            email:
+              type: string
+              format: email
+              example: refat@gmail.com

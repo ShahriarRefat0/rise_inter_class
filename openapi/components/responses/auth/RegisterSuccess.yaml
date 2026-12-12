@@ -1,0 +1,25 @@
+description: User registered successfully. OTP sent to email.
+content:
+  application/json:
+    schema:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Register successful
+        data:
+          $ref: '../../schemas/common/UserPublic.yaml'
+    example:
+      success: true
+      message: Register successful
+      data:
+        id: clxyz123abc
+        name: MD. Refat
+        email: refat@gmail.com
+        avatar: https://pub-xxxx.r2.dev/avatar/refat.jpg
+        imgKey: avatar/refat.jpg
+        createdAt: '2025-01-15T10:30:00.000Z'
+        updatedAt: '2025-01-15T10:30:00.000Z'

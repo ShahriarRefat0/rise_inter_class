@@ -1,0 +1,8 @@
+description: Internal server error — an unexpected condition was encountered.
+content:
+  application/json:
+    schema:
+      $ref: '../../schemas/common/ErrorResponse.yaml'
+    example:
+      success: false
+      message: Internal server error

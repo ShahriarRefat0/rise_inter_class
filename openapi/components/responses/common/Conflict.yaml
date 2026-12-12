@@ -1,0 +1,8 @@
+description: Conflict — a resource with the same unique identifier already exists.
+content:
+  application/json:
+    schema:
+      $ref: '../../schemas/common/ErrorResponse.yaml'
+    example:
+      success: false
+      message: User already exist

@@ -1,0 +1,13 @@
+description: Validation error — one or more fields failed schema validation.
+content:
+  application/json:
+    schema:
+      $ref: '../../schemas/common/ValidationErrorResponse.yaml'
+    example:
+      success: false
+      message: Validation error
+      errors:
+        email:
+          - Invalid email format
+        password:
+          - Password must be at least 6 characters

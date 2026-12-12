@@ -14,6 +14,9 @@ Welcome to the **Backend Developer Starter Project**! This project serves as a f
 - [Prisma 7 & PostgreSQL Setup (Step-by-Step)](#-prisma-7--postgresql-setup-step-by-step)
 - [Zod Request Validation Setup](#-zod-request-validation-setup)
 - [User Registration API Implementation](#-user-registration-api-implementation)
+- [API Documentation (Swagger / OpenAPI)](#-api-documentation-swagger--openapi)
+  - [How It Started — Single-File swagger.yaml](#how-it-started--single-file-swaggeryaml)
+  - [Current Approach — Split OpenAPI Files](#current-approach--split-openapi-files)
 - [API Endpoints Reference & Postman Guide](#-api-endpoints-reference--postman-guide)
 - [Available Scripts](#-available-scripts)
 - [Interns' Quick Guide & Concepts](#-interns-quick-guide--concepts)
@@ -469,6 +472,241 @@ export const authSevice = {
 
 ---
 
+## 📄 API Documentation (Swagger / OpenAPI)
+
+The project uses **Swagger UI** served at `/api-docs`. The spec is authored in [OpenAPI 3.0.3](https://spec.openapis.org/oas/v3.0.3) format and bundled from the `openapi/` directory into `swagger.yaml` using **Redocly CLI**.
+
+---
+
+### How It Started — Single-File `swagger.yaml`
+
+Before splitting into separate files, the entire API spec was written as a single flat `swagger.yaml` at the project root. Here is the original version documenting the first `/auth/register` endpoint:
+
+```yaml
+openapi: 3.0.3
+
+info:
+  title: Backend Setup API
+  description: API Swagger Documentation
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local Development Server
+
+  - url: https://api.example.com/api/v1
+    description: Production Server
+
+components: {}
+
+paths:
+  /auth/register:
+    post:
+      summary: Register API
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                name:
+                  type: string
+                  example: MD. Refat
+                email:
+                  type: string
+                  format: email
+                  example: refat@gmail.com
+                password:
+                  type: string
+                  format: password
+                  example: 123456
+
+      responses:
+
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: User registered successfully
+                  data:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                        example: MD. Refat
+                      email:
+                        type: string
+                        format: email
+                        example: refat@gmail.com
+
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Email and password are required
+
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Email already exists
+
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Validation failed
+                  errorSources:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                          example: password
+                        message:
+                          type: string
+                          example: Password must be at least 8 characters
+
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Too many requests. Please try again later.
+
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Internal server error
+```
+
+> **Note:** This single-file approach works for small APIs but becomes hard to maintain as more endpoints are added. Everything is repeated inline — schemas, responses, request bodies — with no reuse.
+
+---
+
+### Current Approach — Split OpenAPI Files
+
+The spec is now split into focused, reusable files under `openapi/` and bundled into `swagger.yaml` by Redocly. **Edit only the files in `openapi/` — never edit `swagger.yaml` directly.**
+
+#### Directory Structure
+
+```text
+openapi/
+├── index.yaml                                   ← Entry point: info, servers, tags, security, $refs
+│
+├── paths/
+│   └── auth/
+│       ├── register.yaml                        ← POST /auth/register
+│       └── login.yaml                           ← POST /auth/login
+│
+└── components/
+    ├── requestBodies/
+    │   └── auth/
+    │       ├── Register.yaml                    ← multipart/form-data with optional avatar
+    │       └── Login.yaml                       ← application/json
+    │
+    ├── schemas/
+    │   ├── auth/
+    │   │   ├── RegisterRequest.yaml             ← name, email, password, avatar (binary)
+    │   │   └── LoginRequest.yaml                ← email, password
+    │   └── common/
+    │       ├── UserPublic.yaml                  ← Shared user object (no password)
+    │       ├── ErrorResponse.yaml               ← { success, message }
+    │       └── ValidationErrorResponse.yaml     ← { success, message, errors: { field: [msg] } }
+    │
+    └── responses/
+        ├── auth/
+        │   ├── RegisterSuccess.yaml             ← 200 with UserPublic data
+        │   └── LoginSuccess.yaml                ← 200 with UserPublic data
+        └── common/
+            ├── BadRequest.yaml                  ← 400 validation field errors
+            ├── Unauthorized.yaml                ← 401 wrong credentials
+            ├── NotFound.yaml                    ← 404 resource not found
+            ├── Conflict.yaml                    ← 409 duplicate resource
+            └── InternalServerError.yaml         ← 500 unexpected error
+```
+
+#### Workflow
+
+```bash
+# After editing any file under openapi/, regenerate swagger.yaml:
+pnpm swagger:docs
+
+# Lint and validate the spec before bundling:
+pnpm swagger:list
+```
+
+The bundled `swagger.yaml` is loaded by `app.ts` at startup and served at:
+
+```
+http://localhost:5000/api-docs
+```
+
+#### Why Split Files?
+
+| Single file | Split files |
+| :--- | :--- |
+| All schemas inlined — no reuse | Schemas defined once, referenced everywhere with `$ref` |
+| Hard to review in PRs | Each file has a single responsibility |
+| Grows unbounded as endpoints are added | Adding a new endpoint means adding one path file |
+| No validation tooling | Redocly CLI lints and catches spec errors before bundling |
+
+---
+
 ## 📡 API Endpoints Reference & Postman Guide
 
 ### Base URL
@@ -581,6 +819,8 @@ _(Triggered when field values fail Zod constraints)_
 | **`pnpm prisma migrate dev`** | `prisma migrate dev`        | Applies database migrations in development           |
 | **`pnpm prisma generate`**    | `prisma generate`           | Generates TypeScript Prisma Client code              |
 | **`pnpm prisma studio`**      | `prisma studio`             | Opens the visual database management GUI             |
+| **`pnpm swagger:docs`**       | `redocly bundle openapi/index.yaml -o swagger.yaml` | Bundles split OpenAPI files into `swagger.yaml` |
+| **`pnpm swagger:list`**       | `redocly lint openapi/index.yaml`                   | Lints and validates the OpenAPI spec                |
 
 ---
 

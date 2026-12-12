@@ -1,0 +1,315 @@
+openapi: 3.0.3
+info:
+  title: Backend Setup API
+  description: |
+    REST API documentation for the Backend Setup project.
+
+    ## Authentication
+    - **Register** creates a new user account and sends a 6-digit OTP to the provided email for verification. The OTP expires in 5 minutes.
+    - **Login** authenticates an existing user and returns user details.
+
+    ## Error Format
+    All error responses share a consistent shape with a boolean `success` field and a `message` string.
+    Validation errors additionally include an `errors` object mapping each failed field name to an array of error messages.
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@example.com
+  license:
+    name: MIT
+servers:
+  - url: http://localhost:5000/api/v1
+    description: Local Development Server
+  - url: https://api.example.com/api/v1
+    description: Production Server
+security:
+  - BearerAuth: []
+tags:
+  - name: Auth
+    description: User registration, login, and identity management
+paths:
+  /auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Register a new user
+      description: |
+        Creates a new user account. Accepts an optional avatar image uploaded as `multipart/form-data`.
+
+        On success:
+        - Saves the user to the database (password stored as a bcrypt hash).
+        - Uploads the avatar to R2 storage if provided.
+        - Generates a 6-digit OTP, stores it in Redis for 5 minutes, and sends it to the user's email for verification.
+      operationId: registerUser
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/Register'
+      responses:
+        '200':
+          $ref: '#/components/responses/RegisterSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Login with email and password
+      description: |
+        Authenticates a user with their email and password and returns the user object.
+
+        Access token and refresh token will be included once JWT authentication is fully implemented.
+      operationId: loginUser
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/Login'
+      responses:
+        '200':
+          $ref: '#/components/responses/LoginSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+components:
+  schemas:
+    UserPublic:
+      type: object
+      description: User object returned by the API. The password field is never included.
+      properties:
+        id:
+          type: string
+          example: clxyz123abc
+          description: Unique identifier (Prisma cuid).
+        name:
+          type: string
+          example: MD. Refat
+        email:
+          type: string
+          format: email
+          example: refat@gmail.com
+        avatar:
+          type: string
+          format: uri
+          nullable: true
+          example: https://pub-xxxx.r2.dev/avatar/refat.jpg
+          description: Public URL of the uploaded avatar, or null if none was provided.
+        imgKey:
+          type: string
+          nullable: true
+          example: avatar/refat.jpg
+          description: R2 storage key for the avatar (used for deletion or replacement).
+        createdAt:
+          type: string
+          format: date-time
+          example: '2025-01-15T10:30:00.000Z'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2025-01-15T10:30:00.000Z'
+    RegisterRequest:
+      type: object
+      required:
+        - name
+        - email
+        - password
+      properties:
+        name:
+          type: string
+          minLength: 2
+          example: MD. Refat
+          description: Full name of the user (minimum 2 characters).
+        email:
+          type: string
+          format: email
+          example: refat@gmail.com
+          description: Unique email address used for login and OTP delivery.
+        password:
+          type: string
+          format: password
+          minLength: 6
+          example: secret123
+          description: Account password (minimum 6 characters, stored as a bcrypt hash).
+        avatar:
+          type: string
+          format: binary
+          description: Optional profile picture. Accepted formats — JPEG, PNG, WebP, GIF.
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: refat@gmail.com
+          description: Registered email address.
+        password:
+          type: string
+          format: password
+          example: secret123
+          description: Account password.
+    ValidationErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Validation error
+        errors:
+          type: object
+          description: |
+            A map of field names to arrays of error messages.
+            Each key is the name of the field that failed validation.
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          example:
+            email:
+              - Invalid email format
+            password:
+              - Password must be at least 6 characters
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Something went wrong
+  responses:
+    BadRequest:
+      description: Validation error — one or more fields failed schema validation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationErrorResponse'
+          example:
+            success: false
+            message: Validation error
+            errors:
+              email:
+                - Invalid email format
+              password:
+                - Password must be at least 6 characters
+    Unauthorized:
+      description: Unauthorized — invalid credentials or missing/expired token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: Wrong Pass
+    NotFound:
+      description: Not Found — the requested resource does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: User not found
+    Conflict:
+      description: Conflict — a resource with the same unique identifier already exists.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: User already exist
+    InternalServerError:
+      description: Internal server error — an unexpected condition was encountered.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: Internal server error
+    RegisterSuccess:
+      description: User registered successfully. OTP sent to email.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: true
+              message:
+                type: string
+                example: Register successful
+              data:
+                $ref: '#/components/schemas/UserPublic'
+          example:
+            success: true
+            message: Register successful
+            data:
+              id: clxyz123abc
+              name: MD. Refat
+              email: refat@gmail.com
+              avatar: https://pub-xxxx.r2.dev/avatar/refat.jpg
+              imgKey: avatar/refat.jpg
+              createdAt: '2025-01-15T10:30:00.000Z'
+              updatedAt: '2025-01-15T10:30:00.000Z'
+    LoginSuccess:
+      description: Login successful.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: true
+              message:
+                type: string
+                example: Login successful
+              data:
+                $ref: '#/components/schemas/UserPublic'
+          example:
+            success: true
+            message: Login successful
+            data:
+              name: refat
+              email: refat@gmail.com
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 'JWT access token. Pass as "Authorization: Bearer <token>".'
+  requestBodies:
+    Register:
+      description: Multipart form data for user registration. The avatar field is optional.
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            $ref: '#/components/schemas/RegisterRequest'
+          encoding:
+            avatar:
+              contentType: image/jpeg, image/png, image/webp, image/gif
+    Login:
+      description: JSON body containing the user's email and password.
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LoginRequest'
+          example:
+            email: refat@gmail.com
+            password: secret123

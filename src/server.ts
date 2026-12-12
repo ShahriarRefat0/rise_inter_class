@@ -2,6 +2,7 @@ import { app } from "./app.js";
 import { env } from "./config/env.config.js";
 import { connectRedis } from "./config/redis.config.js";
 
+
 const boostrap = () => {
   const server = app.listen(env.port, () => {
     console.log(process.cwd());

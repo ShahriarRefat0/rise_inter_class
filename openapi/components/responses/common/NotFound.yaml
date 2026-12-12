@@ -1,0 +1,8 @@
+description: Not Found — the requested resource does not exist.
+content:
+  application/json:
+    schema:
+      $ref: '../../schemas/common/ErrorResponse.yaml'
+    example:
+      success: false
+      message: User not found

@@ -1,0 +1,8 @@
+description: Unauthorized — invalid credentials or missing/expired token.
+content:
+  application/json:
+    schema:
+      $ref: '../../schemas/common/ErrorResponse.yaml'
+    example:
+      success: false
+      message: Wrong Pass

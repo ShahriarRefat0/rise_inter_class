@@ -1,0 +1,20 @@
+description: Login successful.
+content:
+  application/json:
+    schema:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Login successful
+        data:
+          $ref: '../../schemas/common/UserPublic.yaml'
+    example:
+      success: true
+      message: Login successful
+      data:
+        name: refat
+        email: refat@gmail.com
